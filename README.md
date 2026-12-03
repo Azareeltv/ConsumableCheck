@@ -53,3 +53,9 @@ Settings are saved between sessions.
 
 Missing a buff?
 Some Forever-specific consumables may not be added yet. Please leave a issue with the exact buff name from your buff bar tooltip (not the item name), and I'll add it. You can also add it yourself right away with /cc add.
+
+
+<img width="653" height="246" alt="Wow_9beyIuUSbd" src="https://github.com/user-attachments/assets/9d1dbb22-efe0-445c-bb07-95d11ac30092" />
+
+<img width="385" height="135" alt="Wow_wFHdsUJYcW" src="https://github.com/user-attachments/assets/46b1879b-f4d4-4646-b452-855cfa738a6f" />
+
