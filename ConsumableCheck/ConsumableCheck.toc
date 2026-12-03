@@ -1,0 +1,8 @@
+## Interface: 16001
+## Title: ConsumableCheck
+## Notes: Shows who in your group is missing flask/elixir, food, or custom buffs.
+## Author: Azareeltv
+## Version: 0.3.0
+## SavedVariables: ConsumableCheckDB
+
+ConsumableCheck.lua
