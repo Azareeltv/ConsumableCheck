@@ -49,3 +49,7 @@ Dead or offline players are skipped.
 Buff matching is by name and built for the English client. If a buff you have shows as missing, add it with /cc add.
 
 Settings are saved between sessions.
+
+
+Missing a buff?
+Some Forever-specific consumables may not be added yet. Please leave a issue with the exact buff name from your buff bar tooltip (not the item name), and I'll add it. You can also add it yourself right away with /cc add.
