@@ -1,6 +1,6 @@
-
 local ADDON = ...
 local DB
+
 
 local WHITE = "Interface\\Buttons\\WHITE8x8"
 local FONT = "Fonts\\FRIZQT__.TTF"
@@ -15,6 +15,7 @@ local C = {
   stripe = {1, 1, 1, 0.035},
 }
 
+
 local defaults = {
   autoOnReadyCheck = true,
   autoHideSeconds = 20,
@@ -26,11 +27,26 @@ local defaults = {
     }},
     { label = "Food", enabled = true, patterns = { "^Well Fed" } },
     { label = "Juju/Firewater", enabled = false, patterns = { "^Juju", "Winterfall Firewater" } },
+    { label = "Fortitude", enabled = true, patterns = { "^Power Word: Fortitude", "^Prayer of Fortitude" } },
+    { label = "Mark of the Wild", enabled = true, patterns = { "^Mark of the Wild", "^Gift of the Wild" } },
+    { label = "Arcane Intellect", enabled = true, skip = { WARRIOR = true, ROGUE = true },
+      patterns = { "^Arcane Intellect", "^Arcane Brilliance" } },
+    { label = "Divine Spirit", enabled = true, skip = { WARRIOR = true, ROGUE = true },
+      patterns = { "^Divine Spirit", "^Prayer of Spirit" } },
+    { label = "Kings", enabled = true, patterns = { "Blessing of Kings" } },
+    { label = "Might", enabled = true, skip = { MAGE = true, WARLOCK = true, PRIEST = true },
+      patterns = { "Blessing of Might" } },
+    { label = "Wisdom", enabled = true, skip = { WARRIOR = true, ROGUE = true },
+      patterns = { "Blessing of Wisdom" } },
+    { label = "Salvation", enabled = true, skip = { WARRIOR = true, DRUID = true, PALADIN = true },
+      patterns = { "Blessing of Salvation" } },
   },
 }
 
+
 local function copy(t) local n = {} for k,v in pairs(t) do n[k] = type(v)=="table" and copy(v) or v end return n end
 local function Print(...) print("|cff1ab8e6ConsumableCheck:|r", ...) end
+
 
 -- ===== skin helpers =====
 local function Backdrop(f, bg, border)
@@ -38,6 +54,7 @@ local function Backdrop(f, bg, border)
   f:SetBackdropColor(unpack(bg or C.bg))
   f:SetBackdropBorderColor(unpack(border or C.border))
 end
+
 
 local function Text(parent, size, color, justify)
   local fs = parent:CreateFontString(nil, "OVERLAY")
@@ -48,6 +65,7 @@ local function Text(parent, size, color, justify)
   fs:SetJustifyH(justify or "LEFT")
   return fs
 end
+
 
 local function CreateCloseButton(parent, onClick)
   local b = CreateFrame("Button", nil, parent, "BackdropTemplate")
@@ -60,6 +78,7 @@ local function CreateCloseButton(parent, onClick)
   b:SetScript("OnClick", onClick)
   return b
 end
+
 
 local function CreateFlatButton(parent, label, w, h, onClick)
   local b = CreateFrame("Button", nil, parent, "BackdropTemplate")
@@ -74,6 +93,7 @@ local function CreateFlatButton(parent, label, w, h, onClick)
   b:SetScript("OnClick", onClick)
   return b
 end
+
 
 local function CreateCheck(parent, label, onToggle)
   local b = CreateFrame("Button", nil, parent, "BackdropTemplate")
@@ -97,6 +117,7 @@ local function CreateCheck(parent, label, onToggle)
   return b
 end
 
+
 local function CreateWindow(name, w, h, title)
   local f = CreateFrame("Frame", name, UIParent, "BackdropTemplate")
   f:SetSize(w, h); f:SetFrameStrata("DIALOG")
@@ -119,6 +140,7 @@ local function CreateWindow(name, w, h, title)
   return f
 end
 
+
 -- ===== logic =====
 local function InstanceName() return (GetInstanceInfo()) or "World" end
 local function ActiveProfile() return DB.profiles[InstanceName()] end
@@ -131,6 +153,7 @@ local function SetEnabled(c, v)
   local p = ActiveProfile()
   if p then p[c.label] = v else c.enabled = v end
 end
+
 
 local function GetBuffNames(unit)
   local names = {}
@@ -150,6 +173,7 @@ local function GetBuffNames(unit)
   return names
 end
 
+
 local function Matches(c, name)
   if type(name) ~= "string" then return false end
   for _, p in ipairs(c.patterns) do
@@ -159,6 +183,7 @@ local function Matches(c, name)
   end
   return false
 end
+
 
 local function GroupUnits()
   local units = {}
@@ -171,6 +196,7 @@ local function GroupUnits()
   return units
 end
 
+
 local function Scan()
   local results = {}
   for _, unit in ipairs(GroupUnits()) do
@@ -178,7 +204,7 @@ local function Scan()
       local names = GetBuffNames(unit)
       local r = { name = UnitName(unit), class = select(2, UnitClass(unit)), missing = {}, found = {}, buffs = names }
       for _, c in ipairs(DB.checks) do
-        if IsEnabled(c) then
+        if IsEnabled(c) and not (c.skip and c.skip[r.class]) then
           local hit
           for _, n in ipairs(names) do if Matches(c, n) then hit = n break end end
           if hit then r.found[#r.found+1] = { c.label, hit } else r.missing[#r.missing+1] = c.label end
@@ -191,10 +217,12 @@ local function Scan()
   return results
 end
 
+
 -- ===== results window =====
 local ROW_H = 18
 local f = CreateWindow("ConsumableCheckFrame", 300, 90, "ConsumableCheck")
 f:SetPoint("CENTER", 0, 150)
+
 
 f.footer = CreateFrame("Frame", nil, f)
 f.footer:SetPoint("BOTTOMLEFT", 6, 6); f.footer:SetPoint("BOTTOMRIGHT", -6, 6); f.footer:SetHeight(20)
@@ -206,6 +234,7 @@ f.toggle = CreateFlatButton(f.footer, "Show all", 70, 20, function() ShowResults
 f.toggle:SetPoint("LEFT", f.rescan, "RIGHT", 4, 0)
 f.cfg = CreateFlatButton(f.footer, "Settings", 70, 20, function() SlashCmdList["CONSUMABLECHECK"]("config") end)
 f.cfg:SetPoint("RIGHT")
+
 
 local rows = {}
 local function GetRow(i)
@@ -236,6 +265,7 @@ local function GetRow(i)
   return b
 end
 
+
 local hideTimer
 ShowResults = function(auto, showAll)
   if InCombatLockdown() then Print("can't scan in combat.") return end
@@ -265,7 +295,7 @@ ShowResults = function(auto, showAll)
       if col then row.name:SetTextColor(col.r, col.g, col.b) else row.name:SetTextColor(1, 1, 1) end
       row.name:SetText(r.name)
       row.info:SetTextColor(unpack(ok and C.green or C.red))
-      row.info:SetText(ok and "OK" or table.concat(r.missing, ", "))
+      row.info:SetText(ok and "OK" or (#r.missing > 3 and (#r.missing .. " missing") or table.concat(r.missing, ", ")))
       row:Show()
     end
     f:SetHeight(30 + #list * ROW_H + 34)
@@ -277,9 +307,11 @@ ShowResults = function(auto, showAll)
   end
 end
 
+
 -- ===== settings panel =====
 local panel = CreateWindow("ConsumableCheckPanel", 310, 140, "ConsumableCheck  |cff999999Settings|r")
 panel:SetPoint("CENTER")
+
 
 local autoBox, profBox
 local boxes = {}
@@ -324,6 +356,7 @@ local function RefreshPanel()
   panel:SetHeight(116 + #DB.checks * 22 + 38)
 end
 
+
 -- ===== events =====
 local ev = CreateFrame("Frame")
 ev:RegisterEvent("ADDON_LOADED")
@@ -333,15 +366,31 @@ ev:SetScript("OnEvent", function(_, event, arg1)
     ConsumableCheckDB = ConsumableCheckDB or copy(defaults)
     DB = ConsumableCheckDB
     for k, v in pairs(defaults) do if DB[k] == nil then DB[k] = copy(v) end end
+    for _, d in ipairs(defaults.checks) do
+      local found
+      for _, c in ipairs(DB.checks) do
+        if c.label == d.label then found = c break end
+      end
+      if found then
+        if not found.plain then
+          found.patterns = copy(d.patterns)
+          found.skip = d.skip and copy(d.skip) or nil
+        end
+      else
+        DB.checks[#DB.checks + 1] = copy(d)
+      end
+    end
   elseif event == "READY_CHECK" and DB and DB.autoOnReadyCheck then
     C_Timer.After(1, function() ShowResults(true, false) end)
   end
 end)
 
+
 -- ===== slash =====
 local function FindCheck(label)
   for i, c in ipairs(DB.checks) do if c.label:lower() == label:lower() then return c, i end end
 end
+
 
 SLASH_CONSUMABLECHECK1 = "/cc"
 SLASH_CONSUMABLECHECK2 = "/consumables"
@@ -379,8 +428,10 @@ SlashCmdList["CONSUMABLECHECK"] = function(msg)
   end
 end
 
+
 -- ===== minimap button =====
 local mmBtn
+
 
 local function MMPlace()
   local a = math.rad(DB.minimap.angle)
@@ -393,6 +444,7 @@ local function MMPlace()
   mmBtn:ClearAllPoints()
   mmBtn:SetPoint("CENTER", Minimap, "CENTER", cx * r, cy * r)
 end
+
 
 local mmInit = CreateFrame("Frame")
 mmInit:RegisterEvent("PLAYER_LOGIN")
@@ -407,6 +459,7 @@ mmInit:SetScript("OnEvent", function()
   mmBtn.icon:SetPoint("TOPLEFT", 4, -4); mmBtn.icon:SetPoint("BOTTOMRIGHT", -4, 4)
   mmBtn:RegisterForClicks("LeftButtonUp", "RightButtonUp")
   mmBtn:RegisterForDrag("LeftButton")
+
 
   mmBtn:SetScript("OnEnter", function(self)
     self:SetBackdropBorderColor(unpack(C.accent))
@@ -442,9 +495,11 @@ mmInit:SetScript("OnEvent", function()
     C_Timer.After(0.1, function() self.dragging = false end)
   end)
 
+
   MMPlace()
   mmBtn:SetShown(not DB.minimap.hide)
 end)
+
 
 local oldSlash = SlashCmdList["CONSUMABLECHECK"]
 SlashCmdList["CONSUMABLECHECK"] = function(msg)
